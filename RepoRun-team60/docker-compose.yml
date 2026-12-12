@@ -12,7 +12,7 @@ services:
       HISTORY_URL: "file:/data/store/moj-termin.db"
       VEZILKA_URL: "https://litellm.vezilka.ai/v1/chat/completions"
       VEZILKA_MODEL: "qwen4-11"
-      VEZILKA_API_KEY: "${VEZILKA_API_KEY}"
+      VEZILKA_API_KEY: "${VEZILKA_API_KEY:-}"
       NEXT_TELEMETRY_DISABLED: "1"
       TZ: "Europe/Skopje"
     volumes:
