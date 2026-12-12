@@ -1,3 +1,4 @@
+
 import { summarize } from "./vezilka";
 import { db } from "./db";
 import { history } from "./history";
@@ -167,7 +168,8 @@ export async function generate(id: number, mock = false) {
         },
       },
     });
-  } catch {
+  } catch (e) {
+    console.error("AI error:", e instanceof Error ? e.message : e);
     await db.aIReport.updateMany({ where, data: { status: "Грешка" } });
   }
 }
