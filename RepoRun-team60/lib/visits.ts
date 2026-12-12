@@ -1,10 +1,20 @@
+import { saveFormSQL } from "./saveForm";
 import { db, log } from "./db";
 import { now } from "./slots";
 import { history, medical } from "./history";
-export const purge = () =>
-  db.appointment.deleteMany({
-    where: { archived: { lte: new Date(Date.now() - 30 * 86400000) } },
-  });
+export async function purge() {
+  const cutoff = new Date(Date.now() - 30 * 86400000);
+  const where = { archived: { lte: cutoff } };
+  if (!(await db.appointment.findFirst({ where, select: { id: true } })))
+    return;
+  await db.$transaction([
+    db.$executeRawUnsafe(
+      saveFormSQL + " WHERE a.archived<=?",
+      cutoff.getTime(),
+    ),
+    db.appointment.deleteMany({ where }),
+  ]);
+}
 export async function detail(actor: string, id: number) {
   if (!/^d\d+$/.test(actor)) throw Error();
   const a = await db.appointment.findUniqueOrThrow({

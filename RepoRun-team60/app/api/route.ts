@@ -1,3 +1,4 @@
+import { timeline } from "../../lib/timeline";
 import { validateReferral } from "../../lib/upload";
 import { medical } from "../../lib/history";
 import { decide } from "../../lib/outcomes";
@@ -67,6 +68,20 @@ export async function POST(req: NextRequest) {
       const patient = await db.patient.findUniqueOrThrow({ where: { id } });
       if (b.op === "init") return json({ patient });
       const pin = patient.pin;
+      if (b.op === "timeline") return json(await timeline(id));
+      if (b.op === "myPhoto") {
+        const visit = num.parse(b.id);
+        const a = await db.appointment.findUniqueOrThrow({
+          where: { id: visit, patientId: id },
+          select: { photo: true },
+        });
+        if (!a.photo) return fail("Сликата веќе не е достапна.", 404);
+        await log(actor, "Приложена слика", visit);
+        return json(
+          "data:image/jpeg;base64," +
+            Buffer.from(a.photo.data).toString("base64"),
+        );
+      }
       if (b.op === "messages") {
         const rows = await medical.visitOutcome.findMany({
           where: { pin },

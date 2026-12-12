@@ -284,3 +284,101 @@ input[type="checkbox"] {
     animation: none;
   }
 }
+.patient-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+}
+.patient-tabs button {
+  flex: 1;
+}
+.timeline ol {
+  padding-left: 7px;
+  margin: 20px 0 0;
+}
+.event {
+  --accent: #08675d;
+  border-left: 2px solid #c9e2dc;
+  padding: 0 0 18px 18px;
+}
+.event.form {
+  --accent: #28588a;
+}
+.event.doctor {
+  --accent: #704281;
+}
+.event:last-child {
+  padding-bottom: 0;
+}
+.event h3 {
+  margin: 0 0 12px;
+}
+.event-card {
+  border: 1px solid #cddedb;
+  border-radius: 15px;
+  padding: 16px;
+  position: relative;
+  background: #fcfefd;
+}
+.event-card:before {
+  content: "";
+  position: absolute;
+  left: -26px;
+  top: 23px;
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px white;
+}
+.event-card time {
+  font-size: 14px;
+  color: #435e64;
+}
+.event-card span {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+.event-card h4 {
+  font-size: 19px;
+  line-height: 1.3;
+  font-weight: 700;
+  margin: 12px 0;
+}
+.event-card h4:first-letter {
+  text-transform: uppercase;
+}
+.event-card dl > div {
+  display: grid;
+  grid-template-columns: 135px 1fr;
+  gap: 12px;
+  border-top: 1px solid #e0ebe8;
+  padding: 8px 0;
+}
+.event-card dt {
+  font-weight: 600;
+  color: #415e60;
+}
+.event-card dd {
+  white-space: pre-wrap;
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .event-card dl > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .event-card dt {
+    font-size: 14px;
+  }
+  .event-card {
+    padding: 12px;
+  }
+  .patient-tabs button {
+    padding: 10px 5px;
+  }
+  .timeline h2 {
+    font-size: 21px;
+  }
+}

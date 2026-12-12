@@ -85,3 +85,18 @@ model Session {
  actor String
  expires DateTime
 }
+
+model SavedForm {
+ visit Int @id
+ patientId Int
+ doctor String
+ clinic String
+ city String
+ slot String
+ submitted DateTime
+ archived DateTime?
+ symptoms String
+ drugs String
+ details String
+ @@index([patientId])
+}

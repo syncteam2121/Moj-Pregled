@@ -1,3 +1,4 @@
+import { saveFormSQL } from "./saveForm";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { now } from "./slots";
@@ -63,6 +64,7 @@ export function decide(
       if (a.archived !== null) throw Error("closed");
       if (action.kind === "cancel") {
         if (String(a.slot) <= issued) throw Error("late");
+        con.prepare(saveFormSQL + " WHERE a.id=?").run(visit);
         con.prepare("DELETE FROM Appointment WHERE id=?").run(visit);
       } else {
         if (String(a.slot) > issued) throw Error("early");

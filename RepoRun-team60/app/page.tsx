@@ -1,4 +1,5 @@
 "use client";
+import type { TimelineEvent } from "../lib/timeline";
 import { useState as use, useEffect, useRef } from "react";
 import { form, link } from "../lib/form";
 import QRCode from "qrcode";
@@ -38,7 +39,10 @@ async function api(op: string, args: any = {}, file?: File) {
 function Brand() {
   return (
     <a href="/" className="brand" aria-label="Мој преглед — почетна страница">
-      <b className="logo" aria-hidden="true">✚</b>Мој преглед
+      <b className="logo" aria-hidden="true">
+        ✚
+      </b>
+      Мој преглед
     </a>
   );
 }
@@ -183,7 +187,8 @@ export default function Page() {
   );
 }
 function Patient({ patient }: { patient: any }) {
-  const [step, S] = use(0),
+  const [historyOpen, toggleHistory] = use(false),
+    [step, S] = use(0),
     [q, Q] = use<any>({
       ...patient,
       code: new URLSearchParams(location.search).get("lekar") || "",
@@ -231,220 +236,244 @@ function Patient({ patient }: { patient: any }) {
   return (
     <article>
       <small>{patient.name} · ПАЦИЕНТ</small>
-      <Inbox />
-      <nav>
-        {["Лекар", "Термин", "Прашалник", "Потврда"].map((s, i) => (
-          <span key={s} className={step === i ? "current" : ""}>
-            {i + 1}. {s}
-          </span>
-        ))}
-      </nav>
-      <section>
-        {step === 0 ? (
-          <>
-            <h2>Изберете лекар</h2>
-            <p>
-              Внесете ја шифрата или скенирајте го QR-кодот со камерата на
-              телефонот.
-            </p>
-            <label>
-              Шифра на лекар
-              <input
-                inputMode="numeric"
-                maxLength={3}
-                placeholder="Три цифри"
-                value={q.code}
-                onChange={(e) => set("code", e.target.value)}
-              />
-            </label>
-            <div aria-live="polite">
-              {d ? (
-                <div className="notice">
-                  <b>✓ {d.name}</b> · {d.clinic}, {d.city}
-                </div>
-              ) : d === null ? (
-                <p className="red">Нема лекар со оваа шифра.</p>
-              ) : code && !/^\d{3}$/.test(code) ? (
-                <p>Внесете три цифри.</p>
-              ) : code ? (
-                <p>Се проверува шифрата…</p>
-              ) : null}
-            </div>
+      <div className="patient-tabs">
+        <button
+          aria-pressed={!historyOpen}
+          className={historyOpen ? "light" : ""}
+          onClick={() => toggleHistory(false)}
+        >
+          Закажување
+        </button>
+        <button
+          aria-pressed={historyOpen}
+          className={historyOpen ? "" : "light"}
+          onClick={() => toggleHistory(true)}
+        >
+          Историја
+        </button>
+      </div>
+      {historyOpen && <Timeline />}
+      <div hidden={historyOpen}>
+        <Inbox />
+        <nav>
+          {["Лекар", "Термин", "Прашалник", "Потврда"].map((s, i) => (
+            <span key={s} className={step === i ? "current" : ""}>
+              {i + 1}. {s}
+            </span>
+          ))}
+        </nav>
+        <section>
+          {step === 0 ? (
+            <>
+              <h2>Изберете лекар</h2>
+              <p>
+                Внесете ја шифрата или скенирајте го QR-кодот со камерата на
+                телефонот.
+              </p>
+              <label>
+                Шифра на лекар
+                <input
+                  inputMode="numeric"
+                  maxLength={3}
+                  placeholder="Три цифри"
+                  value={q.code}
+                  onChange={(e) => set("code", e.target.value)}
+                />
+              </label>
+              <div aria-live="polite">
+                {d ? (
+                  <div className="notice">
+                    <b>✓ {d.name}</b> · {d.clinic}, {d.city}
+                  </div>
+                ) : d === null ? (
+                  <p className="red">Нема лекар со оваа шифра.</p>
+                ) : code && !/^\d{3}$/.test(code) ? (
+                  <p>Внесете три цифри.</p>
+                ) : code ? (
+                  <p>Се проверува шифрата…</p>
+                ) : null}
+              </div>
 
-            <button className="mt-5 w-full" disabled={!d} onClick={times}>
-              Изберете термин →
-            </button>
-          </>
-        ) : step === 1 ? (
-          <>
-            <h2>Слободни термини</h2>
-            <p>{d.name} · 10 минути · локално време во Скопје</p>
-            {day ? (
-              <>
-                <label>
-                  Датум
-                  <select
-                    value={day}
-                    onChange={(e) => {
-                      D(e.target.value);
-                      set("slot", "");
-                    }}
-                  >
-                    {[...new Set(slots.map((s) => s.slice(0, 10)))].map((s) => (
-                      <option key={s} value={s}>
-                        {date(s)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {slots
-                    .filter((s) => s.startsWith(day))
-                    .map((s) => (
-                      <button
-                        className={s === q.slot ? "" : "light"}
-                        key={s}
-                        onClick={() => set("slot", s)}
-                      >
-                        {s.slice(11)}
-                      </button>
-                    ))}
-                </div>
-              </>
-            ) : (
-              <p>Нема слободни термини во следните 30 дена.</p>
-            )}
-            <button
-              className="mt-5 w-full"
-              disabled={!q.slot}
-              onClick={() => S(2)}
-            >
-              Кон прашалникот →
-            </button>
-          </>
-        ) : step === 2 ? (
-          <>
-            <h2>Подготовка за преглед</h2>
-            <p>
-              {d.name} · {when(q.slot)}
-            </p>
-            <div className="pair">
-              {["Име", "Презиме", "Матичен број", "Шифра на лекар"].map(
-                (s, i) => (
-                  <label key={s}>
-                    {s}
-                    <input
-                      readOnly
-                      value={[...q.name.split(" "), q.pin, q.code][i]}
-                    />
-                  </label>
-                ),
-              )}
-            </div>
-            {Object.entries({
-              symptoms: "Кои симптоми ги имате и од кога?",
-              drugs: "Кои лекови ги пиете?",
-              details: "Опишете го проблемот подетално",
-            }).map(([k, s]) => (
-              <div key={k}>
-                <label>
-                  {s}
-                  <textarea
-                    disabled={k === "drugs" && q.drugs === none}
-                    rows={k === "details" ? 4 : 2}
-                    value={q[k]}
-                    onChange={(e) => set(k, e.target.value)}
-                  />
-                  <span className="red">
-                    {check.error?.issues.find((i) => i.path[0] === k)?.message}
-                  </span>
-                </label>
-                {k === "drugs" && (
+              <button className="mt-5 w-full" disabled={!d} onClick={times}>
+                Изберете термин →
+              </button>
+            </>
+          ) : step === 1 ? (
+            <>
+              <h2>Слободни термини</h2>
+              <p>{d.name} · 10 минути · локално време во Скопје</p>
+              {day ? (
+                <>
                   <label>
-                    <input
-                      type="checkbox"
-                      checked={q.drugs === none}
-                      onChange={(e) => set(k, e.target.checked ? none : "")}
-                    />
-                    {none}
+                    Датум
+                    <select
+                      value={day}
+                      onChange={(e) => {
+                        D(e.target.value);
+                        set("slot", "");
+                      }}
+                    >
+                      {[...new Set(slots.map((s) => s.slice(0, 10)))].map(
+                        (s) => (
+                          <option key={s} value={s}>
+                            {date(s)}
+                          </option>
+                        ),
+                      )}
+                    </select>
                   </label>
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                    {slots
+                      .filter((s) => s.startsWith(day))
+                      .map((s) => (
+                        <button
+                          className={s === q.slot ? "" : "light"}
+                          key={s}
+                          onClick={() => set("slot", s)}
+                        >
+                          {s.slice(11)}
+                        </button>
+                      ))}
+                  </div>
+                </>
+              ) : (
+                <p>Нема слободни термини во следните 30 дена.</p>
+              )}
+              <button
+                className="mt-5 w-full"
+                disabled={!q.slot}
+                onClick={() => S(2)}
+              >
+                Кон прашалникот →
+              </button>
+            </>
+          ) : step === 2 ? (
+            <>
+              <h2>Подготовка за преглед</h2>
+              <p>
+                {d.name} · {when(q.slot)}
+              </p>
+              <div className="pair">
+                {["Име", "Презиме", "Матичен број", "Шифра на лекар"].map(
+                  (s, i) => (
+                    <label key={s}>
+                      {s}
+                      <input
+                        readOnly
+                        value={[...q.name.split(" "), q.pin, q.code][i]}
+                      />
+                    </label>
+                  ),
                 )}
               </div>
-            ))}
-            <label>
-              Слика по избор · JPG или PNG до 5 МБ
-              <input
-                type="file"
-                accept="image/jpeg,image/png"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  F(f);
-                  E(
-                    f &&
-                      (f.size > 5242880 ||
-                        !["image/jpeg", "image/png"].includes(f.type))
-                      ? "Проверете ги форматот и големината."
-                      : "",
-                  );
+              {Object.entries({
+                symptoms: "Кои симптоми ги имате и од кога?",
+                drugs: "Кои лекови ги пиете?",
+                details: "Опишете го проблемот подетално",
+              }).map(([k, s]) => (
+                <div key={k}>
+                  <label>
+                    {s}
+                    <textarea
+                      disabled={k === "drugs" && q.drugs === none}
+                      rows={k === "details" ? 4 : 2}
+                      value={q[k]}
+                      onChange={(e) => set(k, e.target.value)}
+                    />
+                    <span className="red">
+                      {
+                        check.error?.issues.find((i) => i.path[0] === k)
+                          ?.message
+                      }
+                    </span>
+                  </label>
+                  {k === "drugs" && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={q.drugs === none}
+                        onChange={(e) => set(k, e.target.checked ? none : "")}
+                      />
+                      {none}
+                    </label>
+                  )}
+                </div>
+              ))}
+              <label>
+                Слика по избор · JPG или PNG до 5 МБ
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    F(f);
+                    E(
+                      f &&
+                        (f.size > 5242880 ||
+                          !["image/jpeg", "image/png"].includes(f.type))
+                        ? "Проверете ги форматот и големината."
+                        : "",
+                    );
+                  }}
+                />
+                {file?.name}
+                <span className="red">{err}</span>
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={q.consent}
+                  onChange={(e) => set("consent", e.target.checked)}
+                />
+                Се согласувам избраниот лекар да ја види мојата историја додека
+                прегледот е активен и одговорите и историјата да се обработат со
+                AI преку Везилка. Сликата и упатите остануваат во апликацијата.
+              </label>
+              <button
+                className="w-full"
+                disabled={!check.success || !!err || busy}
+                onClick={async () => {
+                  B(true);
+                  if (await api("book", q, file)) {
+                    S(3);
+                    F(undefined);
+                  }
+                  B(false);
                 }}
-              />
-              {file?.name}
-              <span className="red">{err}</span>
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={q.consent}
-                onChange={(e) => set("consent", e.target.checked)}
-              />
-              Се согласувам избраниот лекар да ја види мојата историја додека
-              прегледот е активен и одговорите и историјата да се обработат со
-              AI преку Везилка. Сликата и упатите остануваат во апликацијата.
-            </label>
+              >
+                Потврди
+              </button>
+            </>
+          ) : (
+            <>
+              <h2>✓ Закажан преглед</h2>
+              <p>
+                {d.name} · {d.clinic}, {d.city}
+              </p>
+              <h3>{when(q.slot)}</h3>
+              <div className="red mt-5">
+                При итни симптоми повикајте 194, не чекајте го терминот.
+              </div>
+              <button
+                type="button"
+                className="mt-5 w-full"
+                onClick={() => location.replace("/")}
+              >
+                ← Назад на почетната страница
+              </button>
+            </>
+          )}
+          {step > 0 && step < 3 && (
             <button
-              className="w-full"
-              disabled={!check.success || !!err || busy}
-              onClick={async () => {
-                B(true);
-                if (await api("book", q, file)) {
-                  S(3);
-                  F(undefined);
-                }
-                B(false);
-              }}
+              className="light mt-3"
+              disabled={busy}
+              onClick={() => S(step - 1)}
             >
-              Потврди
+              ← Назад
             </button>
-          </>
-        ) : (
-          <>
-            <h2>✓ Закажан преглед</h2>
-            <p>
-              {d.name} · {d.clinic}, {d.city}
-            </p>
-            <h3>{when(q.slot)}</h3>
-            <div className="red mt-5">
-              При итни симптоми повикајте 194, не чекајте го терминот.
-            </div>
-            <button
-              type="button"
-              className="mt-5 w-full"
-              onClick={() => location.replace("/")}
-            >
-              ← Назад на почетната страница
-            </button>
-          </>
-        )}
-        {step > 0 && step < 3 && (
-          <button
-            className="light mt-3"
-            disabled={busy}
-            onClick={() => S(step - 1)}
-          >
-            ← Назад
-          </button>
-        )}
-      </section>
+          )}
+        </section>
+      </div>
     </article>
   );
 }
@@ -573,7 +602,7 @@ function Doctor({ d }: { d: any }) {
                   </div>
                 ))}
             <Summary
-              key={"summary-"+a.id}
+              key={"summary-" + a.id}
               visit={a}
               update={(next: any) =>
                 A((old: any) => (old?.id === next.id ? next : old))
@@ -639,7 +668,7 @@ function Doctor({ d }: { d: any }) {
               </>
             ) : (
               <Decision
-                key={"decision-"+a.id}
+                key={"decision-" + a.id}
                 visit={a}
                 save={(data, file) => decide(a.id, data, file)}
               />
@@ -817,23 +846,6 @@ function Inbox() {
       document.removeEventListener("visibilitychange", load);
     };
   }, []);
-  async function download(id: number) {
-    try {
-      const r = await fetch("/api", {
-        method: "POST",
-        headers: { "x-demo": "1" },
-        body: JSON.stringify({ op: "pdf", id }),
-      });
-      if (!r.ok) throw Error();
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(await r.blob());
-      a.download = "upat-" + id + ".pdf";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-    } catch {
-      alert("Упатот не може да се преземе. Обидете се повторно.");
-    }
-  }
   const unread = messages.filter((m) => !m.seen);
   return (
     <div className="my-4">
@@ -1137,6 +1149,138 @@ function Summary({
               : "Повтори обработка"}
           </button>
         )}
+    </div>
+  );
+}
+
+async function download(id: number) {
+  try {
+    const r = await fetch("/api", {
+      method: "POST",
+      headers: { "x-demo": "1" },
+      body: JSON.stringify({ op: "pdf", id }),
+    });
+    if (!r.ok) throw Error();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await r.blob());
+    a.download = "upat-" + id + ".pdf";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  } catch {
+    alert("Упатот не може да се преземе. Обидете се повторно.");
+  }
+}
+const sources = {
+  health: "Мое здравје",
+  form: "Мои внесови",
+  doctor: "Од лекар",
+};
+function Timeline() {
+  const [data, set] = use<TimelineEvent[] | null>(),
+    [filter, choose] = use("all"),
+    [rev, refresh] = use(0);
+  useEffect(() => {
+    let active = true;
+    set(undefined);
+    api("timeline").then((rows) => {
+      if (active) set(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, [rev]);
+  const rows = data?.filter((row) => filter === "all" || row.source === filter);
+  return (
+    <section className="timeline">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="mb-0">Моја историја</h2>
+        <button
+          className="light"
+          disabled={data === undefined}
+          onClick={() => refresh((v) => v + 1)}
+        >
+          Освежи
+        </button>
+      </div>
+      <p className="mt-2">
+        Прегледи, прашалници и пораки, почнувајќи од најновите.
+      </p>
+      <label>
+        Извор на податоци
+        <select value={filter} onChange={(e) => choose(e.target.value)}>
+          <option value="all">Сите записи</option>
+          {Object.entries(sources).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div role="status">
+        {data === undefined
+          ? "Се вчитува историјата…"
+          : data === null
+            ? "Историјата не се вчита. Притиснете „Освежи“."
+            : !rows?.length
+              ? "Нема записи за овој избор."
+              : ""}
+      </div>
+      <ol>
+        {rows?.map((r, i) => (
+          <li key={r.key} className={"event " + r.source}>
+            {r.at.slice(0, 4) !== rows[i - 1]?.at.slice(0, 4) && (
+              <h3>{r.at.slice(0, 4)}</h3>
+            )}
+            <TimelineCard event={r} />
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+function TimelineCard({ event: r }: { event: TimelineEvent }) {
+  const [photo, setPhoto] = use("");
+  return (
+    <div className="event-card">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <time dateTime={r.at}>
+          {r.at.includes("T") ? when(r.at) : date(r.at)}
+        </time>
+        <span>{sources[r.source]}</span>
+      </div>
+      <h4>{r.title}</h4>
+      <dl>
+        {Object.entries(r.fields)
+          .filter(([, value]) => value)
+          .map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{label === "Термин" ? when(value) : value}</dd>
+            </div>
+          ))}
+      </dl>
+      {r.pdf && (
+        <button className="mt-3" onClick={() => download(r.pdf!)}>
+          Преземи упат (PDF)
+        </button>
+      )}
+      {r.photo && (
+        <button
+          className="light mt-3"
+          onClick={async () =>
+            setPhoto(photo ? "" : (await api("myPhoto", { id: r.photo })) || "")
+          }
+        >
+          {photo ? "Скриј ја сликата" : "Прикажи ја сликата"}
+        </button>
+      )}
+      {photo && (
+        <img
+          className="mt-3 rounded-lg"
+          src={photo}
+          alt="Моја слика од прашалникот"
+        />
+      )}
     </div>
   );
 }
