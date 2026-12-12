@@ -1,0 +1,39 @@
+generator client {
+ provider = "prisma-client-js"
+ output = "../node_modules/@demo/history"
+}
+datasource db {
+ provider = "sqlite"
+ url = env("HISTORY_URL")
+}
+model MedicalHistory {
+ id Int @id
+ pin String
+ date String
+ symptoms String
+ diagnosis String
+ therapy String
+ allergies String @default("Нема податоци")
+ labs String @default("Нема податоци")
+ @@index([pin,date])
+}
+model VisitOutcome {
+ id Int @id @default(autoincrement())
+ visit Int
+ pin String
+ slot String
+ issued String
+ doctor String
+ clinic String
+ city String
+ kind String
+ symptoms String
+ note String
+ diagnosis String
+ specialist String
+ hasPdf Boolean @default(false)
+ pdf Bytes?
+ seen Boolean @default(false)
+ @@index([pin,id])
+ @@index([visit])
+}

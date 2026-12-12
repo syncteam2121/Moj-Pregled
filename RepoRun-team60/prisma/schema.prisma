@@ -1,0 +1,87 @@
+generator client {
+ provider = "prisma-client-js"
+ output = "../node_modules/@demo/accounts"
+}
+datasource db {
+ provider = "sqlite"
+ url = env("DATABASE_URL")
+}
+model Patient {
+ id Int @id
+ name String
+ pin String @unique
+ account Account @relation(fields:[pin],references:[pin])
+ visits Appointment[]
+}
+model Doctor {
+ id Int @id
+ name String
+ pin String @unique
+ account Account @relation(fields:[pin],references:[pin])
+ code String @unique
+ city String
+ clinic String
+ hours WorkingHours?
+ visits Appointment[]
+}
+model WorkingHours {
+ doctorId Int @id
+ doctor Doctor @relation(fields:[doctorId],references:[id])
+ start Int @default(480)
+ end Int @default(960)
+ days String @default("12345")
+}
+model Appointment {
+ id Int @id @default(autoincrement())
+ patientId Int
+ patient Patient @relation(fields:[patientId],references:[id])
+ doctorId Int
+ doctor Doctor @relation(fields:[doctorId],references:[id])
+ slot String
+ urgent Boolean
+ consent DateTime @default(now())
+ archived DateTime?
+ form Questionnaire?
+ photo Attachment?
+ report AIReport?
+ @@unique([doctorId,slot])
+ @@unique([patientId,slot])
+}
+model Questionnaire {
+ appointmentId Int @id
+ appointment Appointment @relation(fields:[appointmentId],references:[id],onDelete:Cascade)
+ symptoms String
+ drugs String
+ details String
+}
+model Attachment {
+ appointmentId Int @id
+ appointment Appointment @relation(fields:[appointmentId],references:[id],onDelete:Cascade)
+ data Bytes
+}
+model AIReport {
+ appointmentId Int @id
+ appointment Appointment @relation(fields:[appointmentId],references:[id],onDelete:Cascade)
+ status String
+ body String @default("")
+ updated DateTime @updatedAt
+}
+model Account {
+ pin String @id
+ email String @unique
+ hash String
+ patient Patient?
+ doctor Doctor?
+}
+model AuditLog {
+ id Int @id @default(autoincrement())
+ actor String
+ action String
+ target Int?
+ time DateTime @default(now())
+}
+model Session {
+ token String @id
+ actor String
+ expires DateTime
+}

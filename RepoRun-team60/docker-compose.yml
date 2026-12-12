@@ -1,0 +1,19 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    cpus: "0.50"
+    mem_limit: 512m
+    environment:
+      NODE_ENV: "production"
+      PORT: "3000"
+      DATABASE_URL: "file:/data/store/accounts.db"
+      HISTORY_URL: "file:/data/store/moj-termin.db"
+      VEZILKA_URL: "https://litellm.vezilka.ai/v1/chat/completions"
+      VEZILKA_MODEL: "qwen4-11"
+      VEZILKA_API_KEY: "${VEZILKA_API_KEY}"
+      NEXT_TELEMETRY_DISABLED: "1"
+      TZ: "Europe/Skopje"
+    volumes:
+      - "./.stack-data/moj-pregled:/data"
