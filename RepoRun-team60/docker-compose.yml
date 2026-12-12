@@ -4,12 +4,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-
-    deploy:
-      resources:
-        limits:
-          cpus: "0.50"
-          memory: 512M
+    cpus: "0.50"
+    mem_limit: 512m
 
     environment:
       NODE_ENV: "production"
