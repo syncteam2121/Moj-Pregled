@@ -1,57 +1,3 @@
-4201
-42010323
-Online
-﻿
-4201 — 12/7/26, 2:51 AM
-aj ako ne zaspijam kje napraam
-ge07614 — 12/7/26, 5:42 AM
-SELECT product_id, name, price, stock
-FROM PRODUCT
-WHERE status = 'AVAILABLE'
-  AND price BETWEEN 1000 AND 5000
-  AND stock > 10
-ORDER BY price DESC;
-
-message.txt
-3 KB
-ge07614 — 12/10/26, 1:39 PM
-import java.io.*;
-import java.util.*;
-import java.util.stream.Collectors;
-
-class UnknownRestaurantException extends Exception {
-    public UnknownRestaurantException(String restaurant) {
-
-message.txt
-9 KB
-4201 — 1:28 PM
-Мој Картон: целата твоја здравствена историја на едно место
-
-Проблем: Наодите, рецептите и извештаите често се расфрлани по хартии, мејлови и различни установи. Пациентот тешко ги наоѓа кога му требаат, а лекарот нема целосна слика.
-
-Решение: Мобилна апликација каде што корисникот ги слика или прикачува документите, а тие се редат по датум и категорија.
-
-Главни функции:
-
-Прикачување и пребарување наоди
-Временска линија на прегледи, терапии и алергии
-Привремен QR-код за споделување со лекар
-
-За кого е: пациенти со хронични болести, родители и лица што се грижат за постари.
-
-Вредност: помалку изгубени документи и повторени испитувања, и побрз преглед.
-
-За демото: прикачете наод, најдете го на временската линија и споделете го со QR-код. Користете измислени податоци, а на жирито кажете му дека приватноста и согласноста на пациентот се дел од планот.
-4201 — 7:40 PM
-ee
-geo
-sp
-ge07614 — 7:41 PM
-a
-4201 — 8:00 PM
-ajde
-te cekam
-4201 — 8:32 PM
 import { summarize } from "./vezilka";
 import { db } from "./db";
 import { history } from "./history";
@@ -152,16 +98,77 @@ export async function generate(id: number, mock = false) {
                   w.length >= 3 &&
                   (symptoms + " " + details).toLowerCase().includes(w),
               ),
-... (73 lines left)
-
-message.txt
-7 KB
-﻿
-ge07614
-ge07614
- 
- 
- 
- 
- 
- 
+        );
+    const narrative = qwen
+      ? [
+          qwen.summary,
+          ...matches.map((h) =>
+            [
+              h.date.split("-").reverse().join("."),
+              h.status,
+              h.symptoms,
+              h.diagnosis,
+              h.note || h.therapy,
+              h.labs,
+              h.specialist && "Упат до " + h.specialist,
+            ]
+              .filter(
+                (v) => v && v !== "Нема податоци" && v !== "Не е зададена",
+              )
+              .join(" · "),
+          ),
+          matches.length
+            ? "Можно е да постои поврзаност со наведената историја. Потребна е лекарска процена."
+            : "Не е издвоен поврзан запис во достапната историја.",
+        ].join("\n\n")
+      : "";
+    const body = JSON.stringify([
+      ai?.complaint || symptoms,
+      ai?.symptoms || symptoms + " — " + details,
+      drugs,
+      [...new Set(records.map((h) => h.allergies))].join(", ") ||
+        "Нема податоци",
+      matches
+        .map((h) =>
+          [
+            h.date,
+            h.status,
+            h.symptoms,
+            h.diagnosis,
+            h.note || h.therapy,
+            h.specialist && "Упат до " + h.specialist,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        )
+        .join("\n") || "Нема забележан сличен проблем.",
+      !a.photo
+        ? "Нема приложена слика."
+        : qwen
+          ? "Сликата е достапна за преглед само кај лекарот."
+          : ai?.image || "Во демо режим нема анализа на сликата.",
+      [
+        a.urgent ? "Итно според фиксните правила." : "",
+        qwen?.warning || ai?.warning,
+      ]
+        .filter(Boolean)
+        .join(" ") || "Нема совпаѓање со фиксните правила.",
+      qwen?.questions ||
+        ai?.questions ||
+        "Кога започнаа симптомите? Што ги влошува?",
+      ...(narrative ? [narrative] : []),
+    ]);
+    await db.appointment.update({
+      where: { id, archived: null },
+      data: {
+        urgent: a.urgent || !!qwen?.urgent || !!ai?.urgent,
+        report: {
+          update: { status: qwen ? "AI · Везилка" : ai ? "AI" : "Демо", body },
+        },
+      },
+    });
+  } catch (e) {
+    console.error("AI error:", e instanceof Error ? e.message : e);
+    await db.aIReport.updateMany({ where, data: { status: "Грешка" } });
+  }
+}
